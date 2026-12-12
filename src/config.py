@@ -55,6 +55,24 @@ def _deep_merge(base, override):
     return result
 
 
+def _resolved_config(override):
+    """Apply *override* on top of the built-in defaults.
+
+    Anything the config leaves out keeps its default, with two exceptions: a
+    custom CRM must not inherit the marketing pipeline's transitions or its
+    ``id`` identity fallback. ``pipeline.transitions`` is used as written rather
+    than merged with the defaults, and a config that sets ``identity`` gets only
+    the fallback fields it names.
+    """
+    config = _deep_merge(DEFAULT_MARKETING_CONFIG, override)
+    if isinstance(override.get("identity"), dict):
+        config["identity"]["fallback"] = override["identity"].get("fallback") or []
+    pipeline = override.get("pipeline")
+    if isinstance(pipeline, dict) and "transitions" in pipeline:
+        config["pipeline"]["transitions"] = pipeline["transitions"]
+    return config
+
+
 class Config:
     """Domain-agnostic CRM configuration."""
 
@@ -72,7 +90,7 @@ class Config:
         if config_path.exists():
             with open(config_path, encoding=JSON_DB_ENCODING) as f:
                 override = json.load(f)
-            return cls(_deep_merge(DEFAULT_MARKETING_CONFIG, override))
+            return cls(_resolved_config(override))
         return cls(_deep_merge(DEFAULT_MARKETING_CONFIG, {}))
 
     # --- pipeline ---

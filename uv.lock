@@ -364,7 +364,7 @@ wheels = [
 
 [[package]]
 name = "jsoncrm"
-version = "1.0.1"
+version = "1.1.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
@@ -378,12 +378,14 @@ mcp = [
 ]
 web = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "uvicorn" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", marker = "extra == 'web'" },
+    { name = "httpx", marker = "extra == 'web'" },
     { name = "mcp", marker = "extra == 'dev'", specifier = ">=1.30,<2" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.30,<2" },
     { name = "pytest", marker = "extra == 'dev'" },

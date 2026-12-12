@@ -226,3 +226,35 @@ class TestUI:
         assert r.status_code == 200
         assert "text/html" in r.headers.get("content-type", "")
         assert "jsoncrm" in r.text
+
+
+class TestCrossSiteRequests:
+    """The UI is same-origin, so the server grants no CORS permission: a page on
+    another site must not be able to read or write the CRM through the browser."""
+
+    @pytest.mark.asyncio
+    async def test_preflight_is_refused(self, client):
+        r = await client.options(
+            "/api/data/leads",
+            headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "DELETE"},
+        )
+        assert r.status_code == 405
+        assert "access-control-allow-origin" not in r.headers
+
+    @pytest.mark.asyncio
+    async def test_responses_are_not_readable_cross_origin(self, client):
+        r = await client.get("/api/data/leads", headers={"Origin": "https://evil.example"})
+        assert r.status_code == 200
+        assert "access-control-allow-origin" not in r.headers
+
+    @pytest.mark.asyncio
+    async def test_post_without_json_content_type_cannot_write(self, client, tmp_crm):
+        """A "simple" cross-site POST skips the preflight, so it must not be taken as JSON."""
+        before = (tmp_crm / "leads.json").read_text()
+        r = await client.post(
+            "/api/data/leads",
+            content=json.dumps({"record": {"name": "Mallory", "linkedin_url": "https://linkedin.com/in/mallory"}}),
+            headers={"Origin": "https://evil.example"},
+        )
+        assert r.status_code == 422
+        assert (tmp_crm / "leads.json").read_text() == before

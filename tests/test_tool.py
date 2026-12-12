@@ -619,6 +619,27 @@ def test_cmd_promote_not_found_exits(tmp_path):
     assert exc.value.code == 1
 
 
+def test_cmd_promote_without_leads_stage_exits(tmp_path, capsys):
+    """A pipeline with other stage names gets an error, not a KeyError traceback."""
+    config_path = tmp_path / ".crm.json"
+    config_path.write_text(json.dumps({
+        "identity": {"primary": "sol_id"},
+        "pipeline": {
+            "stages": [
+                {"name": "active", "file": "active.json"},
+                {"name": "passive", "file": "passive.json"},
+            ],
+            "transitions": {"active": ["passive"]},
+        },
+    }))
+    (tmp_path / "active.json").write_text(json.dumps([{"sol_id": "S-1"}]))
+    with pytest.raises(SystemExit) as exc:
+        tool.cmd_promote(make_args(identity_value="S-1", lead=True, prospect=False, config=str(config_path)))
+    assert exc.value.code == 1
+    assert "jsoncrm move" in capsys.readouterr().out
+    assert json.loads((tmp_path / "active.json").read_text()) == [{"sol_id": "S-1"}]
+
+
 # --- cmd_stats ---
 
 def test_cmd_stats_leads(tmp_path, capsys):
@@ -902,6 +923,25 @@ def test_cmd_demote_missing_record(tmp_path):
             )
         )
     assert exc.value.code == 1
+
+
+def test_cmd_demote_without_matching_stage_exits(tmp_path, capsys):
+    """Like promote: a pipeline with other stage names gets an error, not a traceback."""
+    config_path = tmp_path / ".crm.json"
+    config_path.write_text(json.dumps({
+        "identity": {"primary": "sol_id"},
+        "pipeline": {
+            "stages": [
+                {"name": "active", "file": "active.json"},
+                {"name": "passive", "file": "passive.json"},
+            ],
+            "transitions": {"active": ["passive"]},
+        },
+    }))
+    with pytest.raises(SystemExit) as exc:
+        tool.cmd_demote(make_args(identity_value="S-1", customer=True, prospect=False, config=str(config_path)))
+    assert exc.value.code == 1
+    assert "jsoncrm move" in capsys.readouterr().out
 
 
 # --- dry-run / apply ---

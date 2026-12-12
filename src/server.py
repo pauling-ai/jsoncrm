@@ -12,7 +12,6 @@ from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -98,12 +97,8 @@ def create_app(
     base_branch: str = "main",
 ) -> FastAPI:
     app = FastAPI(title="jsoncrm")
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # Deliberately no CORS middleware: the UI is served from this origin, and
+    # allowing others would let any website open in the browser write to the CRM.
 
     context = CRMContext.from_file(config_path)
     app.state.crm_context = context

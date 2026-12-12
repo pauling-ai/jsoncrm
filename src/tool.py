@@ -931,10 +931,22 @@ def cmd_move(args):
     )
 
 
+def _promote_stage_files(context, stage):
+    """Return the (source, destination) file names behind a promote/demote flag.
+
+    ``promote`` and ``demote`` only know the marketing pipeline's stage names;
+    any other pipeline must use ``move``.
+    """
+    try:
+        return context.promote_map()[stage]
+    except KeyError:
+        print(f"Error: this pipeline has no '{stage}' stage; use: jsoncrm move <identity> --from <stage> --to <stage>")
+        sys.exit(1)
+
+
 def cmd_promote(args):
     context = _context(args)
-    stage = "lead" if args.lead else "prospect"
-    src_name, dst_name = context.promote_map()[stage]
+    src_name, dst_name = _promote_stage_files(context, "lead" if args.lead else "prospect")
     src_path = Path(args.from_file) if args.from_file else context.root / src_name
     dst_path = Path(args.to_file) if args.to_file else context.root / dst_name
     _move_between(args, src_path, dst_path, "promote")
@@ -1190,12 +1202,7 @@ def cmd_recent(args):
 def cmd_demote(args):
     """Move a record back one pipeline stage (reverse of promote)."""
     context = _context(args)
-    promote_map = context.promote_map()
-    stage = "customer" if args.customer else "prospect"
-    if stage == "customer":
-        src_name, dst_name = promote_map["prospect"][1], promote_map["prospect"][0]
-    else:
-        src_name, dst_name = promote_map["lead"][1], promote_map["lead"][0]
+    dst_name, src_name = _promote_stage_files(context, "prospect" if args.customer else "lead")
     src_path = Path(args.from_file) if args.from_file else context.root / src_name
     dst_path = Path(args.to_file) if args.to_file else context.root / dst_name
     _move_between(args, src_path, dst_path, "demote")

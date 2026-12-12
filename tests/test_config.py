@@ -141,3 +141,44 @@ def test_context_resolves_custom_config_paths(tmp_path):
     assert context.competitors_file.name == "blocked.json"
     assert context.score_order == {"🧊": 1, "🔥": 2}
     assert all(path.parent == tmp_path for _name, path in context.pipeline_files)
+
+
+def test_custom_identity_does_not_inherit_marketing_fallback(tmp_path):
+    """A config that sets identity gets only the fallback fields it names."""
+    config_path = tmp_path / "identity-only.json"
+    config_path.write_text(json.dumps({"identity": {"primary": "sol_id"}}))
+    cfg = Config.from_file(path=str(config_path))
+    assert cfg.identity_primary == "sol_id"
+    assert cfg.identity_fallback == []
+
+    from jsoncrm.context import CRMContext
+
+    assert CRMContext.from_file(str(config_path)).identity_fields == ["sol_id"]
+
+
+def test_explicit_null_fallback_is_empty(tmp_path):
+    config_path = tmp_path / "null-fallback.json"
+    config_path.write_text(json.dumps({"identity": {"primary": "sol_id", "fallback": None}}))
+    assert Config.from_file(path=str(config_path)).identity_fallback == []
+
+
+def test_custom_transitions_replace_marketing_defaults(tmp_path):
+    """transitions are used as written, not merged with leads→prospects→customers."""
+    config_path = tmp_path / "transitions.json"
+    config_path.write_text(json.dumps({
+        "pipeline": {
+            "stages": [
+                {"name": "active", "file": "active.json"},
+                {"name": "archived", "file": "archived.json"},
+            ],
+            "transitions": {"active": ["archived"]},
+        },
+    }))
+    cfg = Config.from_file(path=str(config_path))
+    assert cfg.pipeline_transitions == {"active": ["archived"]}
+
+
+def test_explicit_empty_transitions_stay_empty(tmp_path):
+    config_path = tmp_path / "empty-transitions.json"
+    config_path.write_text(json.dumps({"pipeline": {"transitions": {}}}))
+    assert Config.from_file(path=str(config_path)).pipeline_transitions == {}

@@ -318,6 +318,8 @@ For Claude Code user-level install (all projects), target `~/.claude/skills/json
 - **Move buttons** — Move records through configured transitions using configured identities and field maps
 - **Dark mode** — Respects `prefers-color-scheme`
 
+The server binds to 127.0.0.1 and grants no cross-origin access, so other sites open in your browser cannot read or change the CRM.
+
 ### GitHub PR Integration
 
 Configure with `--github-token` and `--repo`:
@@ -405,6 +407,8 @@ unzip /path/to/backup.zip -d /path/to/recovered-crm
 | `blocklist.match_fields` | Fields to match against blocklist |
 
 Marketing and investor CRMs can coexist with different `.crm.json` configs.
+
+Keys you leave out fall back to the built-in marketing defaults, with two exceptions: a config that sets `identity` gets only the `fallback` fields it names, and `pipeline.transitions` replaces the defaults instead of merging with them.
 
 ## Development
 
